@@ -2,6 +2,13 @@
 
 The section for a version is what people see in the update window. Newest first.
 
+## Unreleased
+
+### Fixed
+- **Recordings cut off by a crash or power cut are repaired.** Such a file still plays, but
+  showed as 0 seconds long and could not be trimmed. At the next start Laqta rewrites it into
+  a whole file (same picture and sound, same date) and tells you how many it fixed.
+
 ## 0.10.1
 
 ### Fixed

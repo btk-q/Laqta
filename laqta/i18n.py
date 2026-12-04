@@ -51,6 +51,7 @@ STRINGS: dict[str, tuple[str, str]] = {
     "toast.rl_who": ("Rocket League: Laqta cannot tell which player is you. Type your in-game name in Settings > Games > Rocket League.", "Rocket League: لا يعرف لقطة أي لاعب هو أنت. اكتب اسمك داخل اللعبة في الإعدادات > الألعاب > Rocket League."),
     "toast.auto_clips": ("Saved {count} clip(s) of your best moments from that recording.", "تم حفظ {count} لقطة لأفضل لحظاتك من ذلك التسجيل."),
     "toast.voice_found": ("Found {laughs} laugh(s) and {shouts} shout(s) in your recording; saved {clips} funny clip(s).", "عُثر على {laughs} ضحكة و{shouts} صرخة في تسجيلك؛ وحُفظت {clips} لقطة مضحكة."),
+    "toast.repaired": ("Repaired {count} recording(s) that a crash or power cut had left unfinished. They play and seek normally now; their event marks could not be saved.", "أُصلح {count} من التسجيلات التي تركها انهيار أو انقطاع كهرباء غير مكتملة. تعمل الآن ويمكن التنقل فيها، لكن تعذّر حفظ علامات أحداثها."),
     "toast.funny_saved": ("Saved {count} funny moment(s) as separate clips.", "تم حفظ {count} من اللحظات المضحكة كلقطات مستقلة."),
     "clip.funny": ("Funny", "مضحك"),
     "toast.manual_started": ("Recording {game}. Press {hotkey} again to stop.", "جارٍ تسجيل {game}. اضغط {hotkey} مرة أخرى للإيقاف."),

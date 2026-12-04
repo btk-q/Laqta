@@ -274,3 +274,41 @@ def test_real_cut_out_is_the_right_length_keeps_the_tracks_and_moves_the_marks(r
     assert progress[-1] == 1.0
     events = json.loads(out.with_suffix(".json").read_text())["events"]
     assert [(e["type"], e["offset"]) for e in events] == [("kill", 2.0), ("ace", 6.5)]  # the death was in the part taken out
+
+
+
+@needs_ffmpeg
+def test_a_recording_cut_off_by_a_power_cut_is_repaired(real_video, tmp_path):
+    import datetime
+    import os
+    import struct
+
+    from laqta.storage import library
+
+    _, source = real_video
+    folder = tmp_path / "Test Game" / "2026-11-11"
+    folder.mkdir(parents=True)
+    broken = folder / "cut off.mkv"
+    data = bytearray(source.read_bytes()[: int(source.stat().st_size * 0.6)])  # the power went partway through
+    i = data.find(b"\x44\x89")  # the header's length is only written when a recording ends normally
+    data[i + 3 : i + 3 + (data[i + 2] & 0x7F)] = b"\x00" * (data[i + 2] & 0x7F)
+    broken.write_bytes(bytes(data))
+    finished = folder / "finished.mkv"
+    finished.write_bytes(source.read_bytes())  # a whole file with no event file: left alone
+    old = datetime.datetime(2026, 11, 11, 20, 0).timestamp()
+    for p in (broken, finished):
+        os.utime(p, (old, old))
+    assert (library.duration(broken) or 0) == 0
+
+    fresh = folder / "still recording.mkv"
+    fresh.write_bytes(bytes(data))  # changed just now: may still be being written
+    assert library.repair_cut_off(tmp_path) == [broken]
+    length = library.duration(broken)
+    assert 5 < length < 9  # about 60% of 12 s, every frame that was written
+    assert export.probe(broken).audio_tracks == 2
+    assert broken.stat().st_mtime == pytest.approx(old, abs=2)  # it keeps its place in the clips window
+    note = json.loads(broken.with_suffix(".json").read_text())
+    assert note["kind"] == "recording" and note["repaired"] and note["seconds"] == pytest.approx(length, abs=0.1)
+    assert not finished.with_suffix(".json").exists() and not fresh.with_suffix(".json").exists()
+    assert not list(folder.glob("*.part*"))
+    assert library.repair_cut_off(tmp_path) == []  # nothing to do the second time

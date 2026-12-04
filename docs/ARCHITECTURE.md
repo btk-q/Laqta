@@ -251,6 +251,9 @@ Decisions made after the original plan are recorded in [docs/adr](adr/). The v2 
 | Library scan | Steam, Epic, GOG, Riot, Battle.net, EA | Steam and Riot checked on real installs; Epic and GOG from fixtures; Battle.net and EA from Windows' installed-programs list, read for real here (410 entries in 0.01 s) but with no Blizzard or EA game on this PC, so matched only against a made-up list |
 | Unknown-fullscreen prompt | Unit-tested | Has not fired for real |
 | Packaged exe | Builds, imports cleanly | Not run as the only instance |
+| Recording cut off by a crash or power cut | Repaired at the next start | A real recording cut at 60 % plays to the cut (all tracks); with the header's length also zeroed, as a power cut leaves it, it showed as length 0 until a stream copy fixed it. The repair (keeps the date, adds an event file, only after 15 min) tested on that shape with real ffmpeg; never after a real power cut |
+| CPU and memory | Measured | The owner's running copy after 265 h: 0.83 % of one core on average, 0.06 % of the whole PC idle; 574 MB private memory, about what a fresh start reaches (553 MB), so no leak seen. Not measured during a long game |
+| Log sweep | Clean | 25 days of the owner's log (about 6,200 lines): no errors or tracebacks; 9 warnings, all capture fallbacks or OBS closing; recent recordings 0.0 % skipped frames |
 
 Differences from the plan above:
 

@@ -183,6 +183,44 @@ def duration(path: Path) -> float | None:
         return None
 
 
+def repair_cut_off(root: Path | None = None, now: datetime.datetime | None = None) -> list[Path]:
+    """Recordings that never finished (a power cut, a crash, OBS closed by force) have no event
+    file and no length in their header, so the player cannot show their length or seek in them.
+    The video and sound are all there: copying the streams into a new file gives it a length and
+    an index. The copy replaces the original only if it kept at least 95% of it, and keeps the
+    original's date. Files changed in the last RECENT may still be being written and are left."""
+    now = now or datetime.datetime.now()
+    fixed = []
+    for path in (root or clips.ROOT).glob("*/*/*.mkv"):
+        if path.with_suffix(".json").exists() or path.parents[1].name == EXPORTS or {".trim", ".part"} & set(path.suffixes):
+            continue
+        try:
+            stat = path.stat()
+        except OSError:
+            continue
+        if now - datetime.datetime.fromtimestamp(stat.st_mtime) < RECENT or (duration(path) or 0) > 0:
+            continue
+        part = path.with_suffix(".part.mkv")
+        try:
+            done = _run("-v", "error", "-y", "-i", str(path), "-map", "0", "-c", "copy", str(part), timeout=1800)
+            length = duration(part) if done.returncode == 0 and part.exists() else None
+            if not length or part.stat().st_size < 0.95 * stat.st_size:
+                log.warning("could not repair %s (length %s)", path, length)
+                part.unlink(missing_ok=True)
+                continue
+            os.utime(part, ns=(stat.st_atime_ns, stat.st_mtime_ns))  # it stays where it was in the clips window
+            os.replace(part, path)
+        except (OSError, subprocess.TimeoutExpired):
+            log.exception("repairing %s failed", path)
+            part.unlink(missing_ok=True)
+            continue
+        path.with_suffix(".json").write_text(json.dumps({"kind": "recording", "game": path.parents[1].name, "seconds": round(length, 2),
+                                                         "events": [], "repaired": True}, indent=2), encoding="utf-8")
+        log.info("repaired cut-off recording %s (%.0f s)", path, length)
+        fixed.append(path)
+    return fixed
+
+
 def thumbnail(path: Path, cache: Path) -> Path | None:
     """A small JPEG for `path`, made once and reused until the video changes."""
     try:

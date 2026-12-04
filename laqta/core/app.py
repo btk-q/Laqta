@@ -407,9 +407,18 @@ class Core(threading.Thread):
                 log.exception("plugin %s failed to start", cls.name)
                 self.notify(t("toast.plugin_failed", game=game.get("name"), error=e))
 
+    def _repair(self) -> None:
+        """At start, on its own thread: recordings a power cut or crash left unfinished."""
+        try:
+            if fixed := library.repair_cut_off():
+                self.notify(t("toast.repaired", count=len(fixed)))
+        except Exception:
+            log.exception("repairing cut-off recordings failed")
+
     def run(self) -> None:
         next_poll = 0.0
         self._cleanup()
+        threading.Thread(target=self._repair, name="laqta-repair", daemon=True).start()
         while True:
             deadline = min(next_poll, self.recorder.next_deadline() or float("inf"))
             try:
