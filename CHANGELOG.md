@@ -2,7 +2,7 @@
 
 The section for a version is what people see in the update window. Newest first.
 
-## Unreleased
+## 0.11.0
 
 ### Fixed
 - **Recordings cut off by a crash or power cut are repaired.** Such a file still plays, but
