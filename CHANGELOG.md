@@ -8,6 +8,9 @@ The section for a version is what people see in the update window. Newest first.
 - **Recordings cut off by a crash or power cut are repaired.** Such a file still plays, but
   showed as 0 seconds long and could not be trimmed. At the next start Laqta rewrites it into
   a whole file (same picture and sound, same date) and tells you how many it fixed.
+- **Laugh and shout detection works on PCs without the Visual C++ runtime.** On a fresh
+  Windows it failed to start because a Microsoft runtime file was missing; Laqta now brings
+  it along.
 
 ## 0.10.1
 

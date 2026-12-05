@@ -14,8 +14,17 @@ $work = Join-Path $env:TEMP "laqta-build"
 $out = Join-Path $work "dist"
 
 # One folder, not one file: starts faster and trips fewer antivirus heuristics.
+# LiteRT (the laugh recogniser) needs Visual C++ runtime files that a fresh Windows lacks and
+# PyInstaller does not pick up; found in Windows Sandbox. They go next to the DLL that loads them.
+$runtime = foreach ($dll in "vcruntime140_threads.dll", "msvcp140.dll") {
+    $path = Join-Path $env:WINDIR "System32\$dll"
+    if (-not (Test-Path $path)) { throw "$dll is missing; install the Visual C++ 2015-2022 redistributable (x64)" }
+    "--add-binary"; "$path;ai_edge_litert"
+}
+
 & $py -m PyInstaller --noconfirm --clean --windowed --name Laqta `
     --icon (Resolve-Path packaging\laqta.ico) `
+    @runtime `
     --collect-data laqta `
     --exclude-module tkinter --exclude-module pytest `
     --distpath $out --workpath $work --specpath $work `

@@ -253,6 +253,7 @@ Decisions made after the original plan are recorded in [docs/adr](adr/). The v2 
 | Packaged exe | Builds, imports cleanly | Not run as the only instance |
 | Recording cut off by a crash or power cut | Repaired at the next start | A real recording cut at 60 % plays to the cut (all tracks); with the header's length also zeroed, as a power cut leaves it, it showed as length 0 until a stream copy fixed it. The repair (keeps the date, adds an event file, only after 15 min) tested on that shape with real ffmpeg; never after a real power cut |
 | CPU and memory | Measured | The owner's running copy after 265 h: 0.83 % of one core on average, 0.06 % of the whole PC idle; 574 MB private memory, about what a fresh start reaches (553 MB), so no leak seen. Not measured during a long game |
+| Clean PC (Windows Sandbox) | Found one real bug, fixed | `packaging/sandbox.ps1` on a fresh Windows: the setup screen listed OBS, the WebSocket switch and ffmpeg correctly; with no winget there, the ffmpeg button opened the download page. The self-test failed in the laugh recogniser: LiteRT needs vcruntime140_threads.dll, which a fresh Windows lacks. The build now ships it (and msvcp140.dll beside it), and the smoke test fails on any Visual C++ runtime file a shipped DLL needs but the build lacks. The fixed build was not re-run in the Sandbox |
 | Log sweep | Clean | 25 days of the owner's log (about 6,200 lines): no errors or tracebacks; 9 warnings, all capture fallbacks or OBS closing; recent recordings 0.0 % skipped frames |
 
 Differences from the plan above:
