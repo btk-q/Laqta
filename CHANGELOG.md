@@ -2,7 +2,7 @@
 
 The section for a version is what people see in the update window. Newest first.
 
-## Unreleased
+## 0.11.1
 
 ### Fixed
 - **A stuck OBS no longer loses your games.** After a graphics driver reset, OBS can keep
