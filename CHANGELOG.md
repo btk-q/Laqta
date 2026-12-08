@@ -2,7 +2,7 @@
 
 The section for a version is what people see in the update window. Newest first.
 
-## Unreleased
+## 0.11.2
 
 ### Fixed
 - **Games are recorded again after OBS got stuck.** After a graphics driver reset, OBS kept
