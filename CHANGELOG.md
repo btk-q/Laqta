@@ -2,6 +2,14 @@
 
 The section for a version is what people see in the update window. Newest first.
 
+## Unreleased
+
+### Fixed
+- **Games are recorded again after OBS got stuck.** After a graphics driver reset, OBS kept
+  an old Laqta recording "running", and Laqta took it for your own recording and stayed out
+  of the way, game after game. Laqta now knows its own recording, stops it, and restarts OBS
+  if it will not stop. A recording you start yourself in OBS is still left alone.
+
 ## 0.11.1
 
 ### Fixed

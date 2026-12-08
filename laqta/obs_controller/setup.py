@@ -13,6 +13,8 @@ from pathlib import Path
 
 import psutil
 
+from ..i18n import t
+
 from . import audio, capture, encoders
 from .client import Obs, ObsDown, ObsError
 
@@ -29,6 +31,11 @@ SETTLE = 1.5
 
 class ObsBusy(Exception):
     """The user is already recording/streaming; Laqta must not take over."""
+
+
+class ObsLeftover(Exception):
+    """OBS still runs a recording under Laqta's own profile that Laqta is not running: a stop that
+    never finished (seen after a graphics driver reset), not the user's. Laqta may end it."""
 
 
 def ws_settings(path: Path = WS_CONFIG) -> tuple[int, str, bool]:
@@ -172,8 +179,11 @@ def ensure_laqta(
 ) -> str:
     """Idempotent: make sure the Laqta profile, scene collection, scene and sources exist and
     are current, in Advanced output mode with the replay buffer on. Returns the encoder in use."""
-    if obs.call("GetRecordStatus")["outputActive"] or obs.call("GetStreamStatus")["outputActive"]:
-        raise ObsBusy("OBS is already recording or streaming")
+    recording = obs.call("GetRecordStatus")["outputActive"]
+    if recording and obs.call("GetProfileList")["currentProfileName"] == NAME:
+        raise ObsLeftover  # Laqta's own recording, which OBS never finished stopping
+    if recording or obs.call("GetStreamStatus")["outputActive"]:
+        raise ObsBusy(t("toast.obs_busy"))
     record_dir.mkdir(parents=True, exist_ok=True)
     profile_dir = profile_dir or OBS_DATA / "basic" / "profiles" / NAME
 

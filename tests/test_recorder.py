@@ -354,3 +354,19 @@ def test_a_paused_recording_does_not_count_as_stuck(rig):
     assert rig.restarts == []  # the 20 s are counted from the resume
     rig.at(130)
     assert rig.restarts == [230.0]
+
+
+def test_an_old_laqta_recording_is_stopped_then_obs_is_restarted_if_it_will_not_stop(rig):
+    from laqta.obs_controller.setup import ObsLeftover
+
+    def leftover(game):
+        raise ObsLeftover
+
+    rig.rec.prepare = leftover
+    rig.rec.game_started(SESSION)
+    assert rig.obs.count("StopRecord") == 1 and rig.restarts == [] and rig.rec.state == "wait_obs"
+    rig.at(3)  # still there after being asked to stop
+    assert rig.restarts == [103.0] and "OBS" in rig.toasts[-1]
+    rig.rec.prepare = rig.prepared.append  # the new OBS is clean
+    rig.at(6)
+    assert rig.rec.state == "active" and rig.obs.count("StartRecord") == 1

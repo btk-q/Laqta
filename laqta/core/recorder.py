@@ -18,7 +18,7 @@ from typing import Callable
 
 from ..i18n import t
 from ..obs_controller.client import ObsDown, ObsError
-from ..obs_controller.setup import ObsBusy
+from ..obs_controller.setup import ObsBusy, ObsLeftover
 from .events import GameEvent
 
 log = logging.getLogger(__name__)
@@ -74,6 +74,7 @@ class Recorder:
         self.exit_debounce, self.min_confidence = exit_debounce, min_confidence
         self.free_space, self.min_free = free_space, min_free
         self.restart_obs = restart_obs
+        self._leftover = False  # asked OBS to stop an old Laqta recording; next time, restart it
         self._grew: tuple[int, float] | None = None  # (bytes written, when that number last changed)
         self._low_disk = False  # not recording because the disk is nearly full
 
@@ -319,8 +320,21 @@ class Recorder:
                 elif mode != "match" or self._in_match:
                     self._start_record()
         except ObsBusy as e:
+            log.info("not recording: %s", e)
             self.notify(str(e))
             return
+        except ObsLeftover:
+            if self._leftover:  # it did not stop when asked: OBS is stuck
+                log.warning("OBS would not stop an old Laqta recording; restarting OBS")
+                self.notify(t("toast.obs_stuck"))
+                self._leftover = False
+                self.restart_obs()
+            else:
+                log.warning("OBS was still running an old Laqta recording; stopping it")
+                self._leftover = True
+                self.obs.call("StopRecord")
+            return
+        self._leftover = False
         self.ready, self._interrupted, self._low_disk = True, False, False
         self._live_at = self.clock() + LIVENESS
 

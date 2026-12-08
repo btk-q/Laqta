@@ -242,3 +242,12 @@ def test_microphone_adds_a_third_track_and_quality_changes_reload_the_encoder(tm
     ensure(fake, tmp_path, mic=True, quality="Stream")
     assert "SetCurrentProfile" in fake.calls  # OBS only reads encoder settings when the profile loads
     assert json.loads((tmp_path / "profile" / "recordEncoder.json").read_text())["cqp"] == 28
+
+
+def test_a_recording_left_running_under_laqtas_own_profile_is_laqtas_not_the_users(tmp_path):
+    # Seen for real: after a graphics driver reset OBS kept "recording" a finished game, and
+    # Laqta took it for the user's recording and stayed out of the way for every later game.
+    fake = FakeObs(recording=True)
+    fake.profile = setup.NAME
+    with pytest.raises(setup.ObsLeftover):
+        ensure(fake, tmp_path)
