@@ -8,6 +8,7 @@ The section for a version is what people see in the update window. Newest first.
 - **A stuck OBS no longer loses your games.** After a graphics driver reset, OBS can keep
   saying it is recording while writing nothing, then freeze. Laqta now watches the file grow;
   if it stops for 20 seconds, Laqta restarts OBS, tells you, and records again.
+- League cards show ARAM: Mayhem by name instead of "Kiwi".
 
 ## 0.11.0
 

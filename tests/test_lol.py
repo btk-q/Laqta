@@ -173,3 +173,9 @@ def test_the_card_names_the_champion():
     clip = Clip(Path("a.mkv"), "League of Legends", datetime.datetime(2026, 11, 22), 1, "recording", events, 600.0)
     assert match_info(clip) == {"champion": "Ahri", "mode": "ARAM"}
     assert match_info(Clip(Path("b.mkv"), "x", datetime.datetime(2026, 11, 22), 1, "clip")) == {}
+
+
+def test_aram_mayhem_has_its_real_name_not_riots_code_name():
+    from laqta.plugins.lol_live import match_details
+
+    assert match_details([], {"gameMode": "KIWI"}, "me") == {"mode": "ARAM: Mayhem"}  # as a real match reported it

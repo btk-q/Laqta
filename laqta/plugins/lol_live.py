@@ -95,7 +95,7 @@ class Tracker:
 MODES = {
     "CLASSIC": "Summoner's Rift", "ARAM": "ARAM", "CHERRY": "Arena", "URF": "URF", "ARURF": "ARURF",
     "ONEFORALL": "One for All", "NEXUSBLITZ": "Nexus Blitz", "STRAWBERRY": "Swarm", "PRACTICETOOL": "Practice Tool",
-    "TUTORIAL": "Tutorial", "ULTBOOK": "Ultimate Spellbook",
+    "TUTORIAL": "Tutorial", "ULTBOOK": "Ultimate Spellbook", "KIWI": "ARAM: Mayhem",  # KIWI: seen in a real match
 }  # fmt: skip
 
 
