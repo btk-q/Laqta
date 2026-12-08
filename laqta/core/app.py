@@ -97,6 +97,7 @@ class Core(threading.Thread):
             on_clip=self._on_clip,
             on_recording=self._on_recording,
             notify=notify,
+            restart_obs=setup.close_obs,
             pre=cfg["pre_seconds"],
             post=cfg["post_seconds"],
             max_clip=cfg["max_clip_seconds"],

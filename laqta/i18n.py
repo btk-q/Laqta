@@ -45,6 +45,7 @@ STRINGS: dict[str, tuple[str, str]] = {
     "toast.hotkey_taken": ("Hotkey {hotkey} is taken by another app. Change it in Settings.", "الاختصار {hotkey} مستخدم في تطبيق آخر. غيّره من الإعدادات."),
     "toast.hotkey_bad": ("Hotkey {hotkey} is not valid. Use something like Ctrl+Alt+F9.", "الاختصار {hotkey} غير صالح. استخدم مثلًا Ctrl+Alt+F9."),
     "toast.disk_refuse": ("Not recording: only {free} GB free on the recordings drive. Free some space, or change the limit in Settings > Recording.", "لن يبدأ التسجيل: المتاح على قرص التسجيلات {free} غيغابايت فقط. أفرغ بعض المساحة أو غيّر الحد من الإعدادات > التسجيل."),
+    "toast.obs_stuck": ("OBS stopped writing your recording (often after a graphics driver reset). Laqta restarted OBS and is recording again in a new file.", "توقف OBS عن كتابة تسجيلك (غالبًا بعد إعادة تشغيل تعريف كرت الشاشة). أعاد لقطة تشغيل OBS ويسجّل من جديد في ملف جديد."),
     "toast.disk_stop": ("Recording stopped and saved: the disk is almost full. It starts again when there is space.", "توقف التسجيل وتم حفظه: القرص شبه ممتلئ. سيبدأ من جديد عند توفر مساحة."),
     "toast.rl_enabled": ("Rocket League event detection is turned on. Restart Rocket League once for it to take effect.", "تم تشغيل اكتشاف أحداث Rocket League. أعد تشغيل Rocket League مرة واحدة ليبدأ العمل."),
     "toast.rl_no_ini": ("Rocket League's settings file was not found, so event detection is off. Start Rocket League once, close it, and start it again.", "لم يُعثر على ملف إعدادات Rocket League، فاكتشاف الأحداث متوقف. شغّل Rocket League مرة واحدة ثم أغلقه وشغّله من جديد."),

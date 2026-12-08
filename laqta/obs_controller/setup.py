@@ -67,6 +67,18 @@ def obs_running() -> bool:
     return any((p.info["name"] or "").lower() == "obs64.exe" for p in psutil.process_iter(["name"]))
 
 
+def close_obs(wait: float = 10.0) -> None:
+    """End a stuck OBS, so the next connect starts a fresh one. Seen for real: after a graphics
+    driver reset OBS kept 'recording' and answering but wrote nothing, then froze."""
+    procs = [p for p in psutil.process_iter(["name"]) if (p.info["name"] or "").lower() == "obs64.exe"]
+    for p in procs:
+        try:
+            p.kill()
+        except psutil.Error:
+            pass
+    psutil.wait_procs(procs, timeout=wait)
+
+
 def launch_obs() -> None:
     exe = obs_exe()
     if exe is None:

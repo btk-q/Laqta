@@ -12,13 +12,17 @@ class FakeObs:
         self.calls: list[str] = []
         self.active = {"GetRecordStatus": False, "GetReplayBufferStatus": False}
         self.down = False
+        self.frozen = False  # still says it records, but the file stops growing
+        self.written = 0
 
     def call(self, request, **data):
         if self.down:
             raise ObsDown("gone")
         self.calls.append(request)
         if request in self.active:
-            return {"outputActive": self.active[request]}
+            if not self.frozen:
+                self.written += 1000
+            return {"outputActive": self.active[request], "outputBytes": self.written}
         if request == "StartRecord":
             self.active["GetRecordStatus"] = True
         if request == "StopRecord":
@@ -39,6 +43,7 @@ class Rig:
         self.now = 100.0
         self.obs = FakeObs()
         self.clips, self.recordings, self.toasts, self.prepared = [], [], [], []
+        self.restarts = []
 
         def connect():
             if self.obs.down:
@@ -52,6 +57,7 @@ class Rig:
             on_recording=lambda *a: self.recordings.append(a),
             notify=self.toasts.append,
             clock=lambda: self.now,
+            restart_obs=lambda: self.restarts.append(self.now),
         )
 
     def at(self, t):
@@ -315,3 +321,36 @@ def test_there_is_nothing_to_pause_without_a_recording(rig):
     assert rig.rec.toggle_pause() is None  # no game
     rig.rec.game_started(dict(SESSION, mode="events"))
     assert rig.rec.toggle_pause() is None and rig.obs.count("PauseRecord") == 0  # a replay buffer has no pause
+
+
+def test_obs_that_stops_writing_is_restarted_and_recording_starts_again(rig):
+    # Seen for real: after a graphics driver reset OBS said it was recording for 17 minutes and
+    # wrote nothing, then froze, so the next game was not recorded either.
+    rig.rec.game_started(SESSION)
+    rig.at(5)
+    rig.obs.frozen = True
+    for t in (10, 15, 20):
+        rig.at(t)
+    assert rig.restarts == [] and rig.rec.state == "active"  # last growth seen at 5 s; 20 s are allowed
+    rig.at(25)
+    assert rig.restarts == [125.0] and len(rig.toasts) == 1 and "OBS" in rig.toasts[0]
+    assert rig.recordings == []  # the empty file is not filed as a recording
+    rig.obs.frozen = False
+    rig.obs.active["GetRecordStatus"] = False  # the new OBS records nothing yet
+    rig.at(28)
+    assert rig.rec.state == "active" and rig.obs.count("StartRecord") == 2
+
+
+def test_a_paused_recording_does_not_count_as_stuck(rig):
+    rig.rec.game_started(SESSION)
+    rig.rec.toggle_pause()
+    rig.obs.frozen = True  # a paused file does not grow
+    for t in range(5, 100, 5):
+        rig.at(t)
+    assert rig.restarts == []
+    rig.rec.toggle_pause()
+    for t in range(105, 125, 5):
+        rig.at(t)
+    assert rig.restarts == []  # the 20 s are counted from the resume
+    rig.at(130)
+    assert rig.restarts == [230.0]

@@ -26,6 +26,7 @@ log = logging.getLogger(__name__)
 MODES = ("session", "hybrid", "match", "events")
 RETRY = 3.0  # seconds between attempts to get OBS back
 LIVENESS = 5.0  # how often to ping OBS while a game is active
+STALL = 20.0  # a recording whose file has not grown for this long: OBS is stuck
 SAVE_TIMEOUT = 10.0  # how long OBS gets to report a saved replay
 DISK_RETRY = 30.0  # how often to look again while the disk is too full to record
 GB = 1024**3
@@ -65,12 +66,15 @@ class Recorder:
         min_confidence: float = 0.5,
         free_space: Callable[[], float | None] = lambda: None,  # bytes free where recordings go; None = unknown
         min_free: float = 0.0,  # bytes; with less than this nothing is recorded. 0 = no guard
+        restart_obs: Callable[[], None] = lambda: None,  # ends a stuck OBS; the next connect starts it again
     ):
         self.obs, self.connect, self.prepare = obs, connect, prepare
         self.on_clip, self.on_recording, self.notify, self.clock = on_clip, on_recording, notify, clock
         self.pre, self.post, self.max_clip = pre, post, max_clip
         self.exit_debounce, self.min_confidence = exit_debounce, min_confidence
         self.free_space, self.min_free = free_space, min_free
+        self.restart_obs = restart_obs
+        self._grew: tuple[int, float] | None = None  # (bytes written, when that number last changed)
         self._low_disk = False  # not recording because the disk is nearly full
 
         self.game: dict | None = None
@@ -201,7 +205,31 @@ class Recorder:
                 self._live_at = now + LIVENESS
                 if self._disk_short() is not None:
                     return self._disk_stop()
-                self.obs.call("GetVersion")
+                if self._rec_start is None or self._paused_at is not None:
+                    self._grew = None
+                    self.obs.call("GetVersion")
+                elif self._stalled(now):
+                    self._stuck()
+
+    def _stalled(self, now: float) -> bool:
+        """Is OBS still writing the recording? It can say it records and answer every request
+        while writing nothing (its graphics device was lost in a driver reset)."""
+        status = self.obs.call("GetRecordStatus")
+        written = int(status.get("outputBytes") or 0) if status.get("outputActive") else -1  # stopped on its own
+        if self._grew is None or written != self._grew[0]:
+            self._grew = (written, now)
+            return False
+        return now - self._grew[1] >= STALL
+
+    def _stuck(self) -> None:
+        """OBS stopped writing: the recording so far is lost anyway, so restart OBS and record anew."""
+        log.warning("OBS stopped writing the recording; restarting OBS")
+        self.notify(t("toast.obs_stuck"))
+        self._grew = self._rec_start = None
+        self._marks, self._pauses, self._paused_at = [], [], None
+        self.restart_obs()
+        self._down()
+        self._interrupted = False  # nothing of ours is worth adopting
 
     @_obs_guard
     def instant_replay(self, ev: GameEvent, seconds: float) -> bool:
