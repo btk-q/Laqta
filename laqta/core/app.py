@@ -327,6 +327,9 @@ class Core(threading.Thread):
 
     def _handle(self, kind: str, *args) -> None:
         rec = self.recorder
+        key = "clip" if kind == "event" and args[0].type == "manual" else kind
+        if key in ("clip", "replay", "record", "pause"):  # so "I pressed it and nothing happened" can be checked
+            log.info("hotkey %s pressed (%s, %s)", key, rec.state, "recording" if rec.recording else "not recording")
         if kind == "event":
             ev = args[0]
             if ev.type == "manual":

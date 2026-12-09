@@ -66,3 +66,15 @@ def test_a_game_that_started_during_a_manual_recording_is_recorded_once_it_stops
     c.detector.current = GAMES["league of legends.exe"]
     c._toggle_manual()
     assert c.recorder.calls[-2:] == [("stop", "My Indie Game"), ("start", "League of Legends")]
+
+
+def test_every_hotkey_press_is_logged_with_what_laqta_was_doing(monkeypatch, caplog):
+    # A press that did nothing used to leave no trace, so "I pressed it" could not be checked.
+    c = core(monkeypatch)
+    c.recorder.state, c.recorder.recording = "idle", False
+    c.recorder.toggle_pause = lambda: None
+    with caplog.at_level("INFO", logger="laqta.core.app"):
+        c._handle("event", app.GameEvent("manual", 0.0, source="manual"))
+        c._handle("pause")
+    lines = [r.getMessage() for r in caplog.records if r.getMessage().startswith("hotkey")]
+    assert lines == ["hotkey clip pressed (idle, not recording)", "hotkey pause pressed (idle, not recording)"]
