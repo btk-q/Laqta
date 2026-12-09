@@ -2,7 +2,7 @@
 
 The section for a version is what people see in the update window. Newest first.
 
-## Unreleased
+## 0.11.3
 
 ### Fixed
 - Each hotkey press is written to Laqta's log with what Laqta was doing, so a press that
