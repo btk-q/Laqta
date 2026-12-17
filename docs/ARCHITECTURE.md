@@ -199,7 +199,7 @@ Decisions made after the original plan are recorded in [docs/adr](adr/). The v2 
 | OBS control, reconnect, crash relaunch | Works | Live on OBS 33.0.1, including killing OBS |
 | Game detection (process list) | Works | Live with League of Legends |
 | Full Session recording | Works | Real matches: 3440x1440, 60 fps, with sound |
-| Advanced output, encoder choice | Works for NVENC and x264 | Live on OBS 33; AMF and Quick Sync unverified |
+| Advanced output, encoder choice | Works for NVENC, AMD and x264 | Live on OBS 33; on a PC with an AMD card the owner recorded with no problems (Dec 2026; that PC's log was not seen, so which encoder ran is not confirmed); Intel Quick Sync unverified |
 | Per-game video settings, second monitor | Works | Live on OBS 33: sizes, fps, bitrate, x264, portrait second monitor; not yet in a real game |
 | Skipped-frames report | Works | A real League practice game (3440x1440, 60 fps, 12 Mbit) logged 0.3 % skipped, down from 4.3 % before the lighter preset; the over-2 % toast itself has not fired for real |
 | Microphone track, game-only audio | Works against ordinary apps | Live with test tones; not yet in a real game |
