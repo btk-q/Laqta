@@ -127,11 +127,11 @@ QListWidget::item:selected {{ background: {c['accent_dim']}; color: {c['text']};
 QListWidget#grid {{ background: {c['ink']}; padding: 8px 12px; }}
 QListWidget#grid::item, QListWidget#grid::item:hover, QListWidget#grid::item:selected {{ background: transparent; padding: 0; margin: 0; }}
 
-QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QKeySequenceEdit {{
+QLineEdit, QPlainTextEdit, QComboBox, QSpinBox, QDoubleSpinBox, QKeySequenceEdit {{
     background: {c['panel']}; border: 1px solid {c['line']}; border-radius: 6px; padding: 6px 10px; min-height: 20px;
     selection-background-color: {c['accent']}; selection-color: {c['on_accent']};
 }}
-QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus, QKeySequenceEdit:focus {{ border: 1px solid {c['accent']}; }}
+QLineEdit:focus, QPlainTextEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus, QKeySequenceEdit:focus {{ border: 1px solid {c['accent']}; }}
 QComboBox::drop-down {{ border: none; width: 26px; }}
 QComboBox::down-arrow {{ image: url({CHEVRON}); width: 10px; height: 6px; }}
 QComboBox QAbstractItemView {{ background: {c['panel']}; border: 1px solid {c['line']}; selection-background-color: {c['accent_dim']}; outline: 0; }}

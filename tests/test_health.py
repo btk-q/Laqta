@@ -142,3 +142,28 @@ def test_machine_secrets_reads_the_token_without_creating_one(tmp_path):
 def test_a_missing_video_player_is_reported_and_this_install_has_one():
     assert {c.key: c.status for c in health.checks({**GOOD, "player": False})}["player"] == "warn"
     assert health.player_works()
+
+
+def test_the_users_own_words_go_in_the_zip_scrubbed(tmp_path):
+    folder, home = tmp_path / "Laqta", tmp_path / "home" / "Real Name"
+    folder.mkdir()
+    dest = health.write_zip(tmp_path / "diag.zip", CFG, health.checks(GOOD), folder=folder, secrets=["pw-OBS-SECRET"], home=home,
+                            note=f"  the clip key did nothing; my file is {home}\\Videos\\x.mkv and pw-OBS-SECRET  ")
+    with zipfile.ZipFile(dest) as z:
+        text = z.read("what happened.txt").decode("utf-8")
+    assert text.startswith("the clip key did nothing") and "Real Name" not in text and "pw-OBS-SECRET" not in text
+
+
+def test_no_note_file_when_nothing_was_written(tmp_path):
+    dest = health.write_zip(tmp_path / "diag.zip", CFG, health.checks(GOOD), folder=tmp_path, secrets=[], note="   ")
+    with zipfile.ZipFile(dest) as z:
+        assert "what happened.txt" not in z.namelist()
+
+
+def test_a_second_report_on_the_same_day_does_not_overwrite_the_first(tmp_path):
+    from laqta.ui.problem import report_path
+
+    first = report_path(tmp_path, "2026-12-17")
+    first.write_bytes(b"zip")
+    second = report_path(tmp_path, "2026-12-17")
+    assert second != first and second.parent == tmp_path and second.name.endswith("(2).zip")

@@ -82,3 +82,75 @@ def install(post) -> None:
 
     sys.excepthook = report
     threading.excepthook = lambda args: report(args.exc_type, args.exc_value, args.exc_traceback)
+
+
+ISSUES = "https://github.com/btk-q/Laqta/issues/new"
+
+
+def report_path(desktop: Path, today: str) -> Path:
+    """Where the report goes: the Desktop, under a name that does not overwrite an earlier one. Pure."""
+    from ..i18n import t
+
+    base = t("health.zip_name", date=today)
+    path, n = desktop / f"{base}.zip", 2
+    while path.exists():
+        path, n = desktop / f"{base} ({n}).zip", n + 1
+    return path
+
+
+def report(parent=None) -> None:
+    """Report a problem: the user says what went wrong, Laqta saves the diagnostic zip to the
+    Desktop and shows it. Nothing is sent anywhere; the user sends the file themselves."""
+    import datetime
+    import subprocess
+    import webbrowser
+
+    from PySide6.QtCore import QStandardPaths
+    from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QPlainTextEdit, QPushButton, QVBoxLayout
+
+    from ..core import health
+    from ..i18n import t
+    from ..storage import config
+
+    dialog = QDialog(parent)
+    dialog.setWindowTitle(t("report.title"))
+    dialog.resize(520, 380)
+    layout = QVBoxLayout(dialog)
+    intro = QLabel(t("report.intro"))
+    intro.setWordWrap(True)
+    note = QPlainTextEdit()
+    note.setPlaceholderText(t("report.placeholder"))
+    status = QLabel()
+    status.setObjectName("hint")
+    status.setWordWrap(True)
+    save, issues, close = QPushButton(t("report.save")), QPushButton(t("report.github")), QPushButton(t("problem.close"))
+    save.setObjectName("primary")
+    buttons = QHBoxLayout()
+    buttons.addWidget(issues)
+    buttons.addStretch(1)
+    buttons.addWidget(close)
+    buttons.addWidget(save)
+    for widget in (intro, note, status):
+        layout.addWidget(widget)
+    layout.addLayout(buttons)
+
+    def do_save() -> None:
+        try:
+            try:
+                cfg = config.load()
+            except (OSError, ValueError):
+                cfg = dict(config.DEFAULTS)
+            desktop = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DesktopLocation) or Path.home())
+            path = health.write_zip(report_path(desktop, datetime.date.today().isoformat()), cfg,
+                                    health.checks(health.gather(cfg)), note=note.toPlainText())
+        except Exception as e:
+            log.exception("could not save the problem report")
+            return status.setText(t("health.zip_failed", error=e))
+        log.info("problem report saved")
+        status.setText(t("report.saved", name=path.name))
+        subprocess.Popen(["explorer", "/select,", str(path)])  # show the file, so it is easy to attach
+
+    save.clicked.connect(do_save)
+    issues.clicked.connect(lambda: webbrowser.open(ISSUES))
+    close.clicked.connect(dialog.accept)
+    dialog.exec()

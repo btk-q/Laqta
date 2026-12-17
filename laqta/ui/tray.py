@@ -19,7 +19,7 @@ from ..core.app import Core
 from ..game_detector.detector import load_games
 from ..i18n import t
 from ..storage import autostart, clips, config, install, update
-from . import theme
+from . import problem, theme
 from .hotkey import Hotkey
 from .library import LibraryWindow
 from .settings import SettingsWindow, set_game
@@ -125,6 +125,7 @@ class TrayApp:
         self.menu.addAction(t("menu.folder")).triggered.connect(self._open_folder)
         self.menu.addAction(t("menu.settings")).triggered.connect(self.open_settings)
         self.menu.addAction(t("menu.update")).triggered.connect(lambda: self.check_update(asked=True))
+        self.menu.addAction(t("menu.report")).triggered.connect(lambda: problem.report())
         if update.app_dir() and not install.is_installed(update.app_dir()):  # running from an unpacked zip
             self.menu.addAction(t("install.menu")).triggered.connect(lambda: self.install_now(ask=True))
         self.menu.addSeparator()

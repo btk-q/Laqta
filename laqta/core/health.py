@@ -163,8 +163,9 @@ def machine_secrets(folder: Path | None = None) -> list[str]:
 
 
 def write_zip(dest: Path, cfg: dict, results: list[Check], folder: Path | None = None, secrets: Iterable[str] | None = None,
-              home: Path | None = None) -> Path:
-    """Pack what a bug report needs. Recordings, the token file and OBS's own settings never go in."""
+              home: Path | None = None, note: str = "") -> Path:
+    """Pack what a bug report needs, with the user's own words (`note`) if they wrote any.
+    Recordings, the token file and OBS's own settings never go in."""
     folder = folder or config.DIR
     secrets = [*(machine_secrets(folder) if secrets is None else secrets), *secrets_in(cfg)]
 
@@ -178,6 +179,8 @@ def write_zip(dest: Path, cfg: dict, results: list[Check], folder: Path | None =
     work = dest.with_name(dest.name + ".part")  # same rule as exports: no half-written file under the real name
     with zipfile.ZipFile(work, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("system.txt", "\n".join(system))
+        if note.strip():
+            z.writestr("what happened.txt", clean(note.strip()))
         z.writestr("health.txt", clean("\n".join(report)))
         z.writestr("config.toml", clean(tomli_w.dumps(redact(cfg))))
         for name in ("laqta.log.2", "laqta.log.1", "laqta.log", "obs.json", "capture.json"):

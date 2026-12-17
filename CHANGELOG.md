@@ -2,6 +2,16 @@
 
 The section for a version is what people see in the update window. Newest first.
 
+## Unreleased
+
+### New
+- **ffmpeg without winget.** On a PC without winget (some Windows 10), the ffmpeg button in
+  the setup screen now downloads ffmpeg itself (about 115 MB) instead of sending you to a
+  download page. The download is checked against the checksum published with it.
+- **Report a problem.** In the tray menu: say what went wrong and save a report to your
+  Desktop. It holds Laqta's log and checks, with passwords, tokens and your Windows name taken
+  out, and no videos. Laqta sends nothing; you send the file yourself.
+
 ## 0.11.3
 
 ### Fixed
