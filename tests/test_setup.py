@@ -98,6 +98,7 @@ def test_without_winget_the_ffmpeg_button_downloads_it_and_says_so(monkeypatch):
     import time
 
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtCore import QEvent
     from PySide6.QtWidgets import QApplication
 
     from laqta.core import health
@@ -122,4 +123,5 @@ def test_without_winget_the_ffmpeg_button_downloads_it_and_says_so(monkeypatch):
         app.processEvents()
         time.sleep(0.05)
     assert dialog.state["ffmpeg"] == "ok" and dialog.note.text() == screen.t("setup.all_ok")  # the last piece: all set
-    dialog.close()
+    dialog.deleteLater()  # destroyed now, not during interpreter exit, which crashed Qt one run in three
+    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
