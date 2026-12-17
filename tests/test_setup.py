@@ -91,3 +91,35 @@ def test_the_setup_screen_is_remembered_as_done():
     assert config.DEFAULTS["setup_done"] is False
     with pytest.raises(ValueError):
         config._check({**config.DEFAULTS, "setup_done": "yes"})
+
+
+def test_without_winget_the_ffmpeg_button_downloads_it_and_says_so(monkeypatch):
+    import os
+    import time
+
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtWidgets import QApplication
+
+    from laqta.core import health
+    from laqta.ui import setup as screen
+
+    app = QApplication.instance() or QApplication([])
+    have = {"ffmpeg": False}
+    monkeypatch.setattr(health, "gather", lambda cfg: {"obs": True, "websocket": "on", "ffmpeg": have["ffmpeg"]})
+    monkeypatch.setattr(tools, "winget", lambda: None)
+    monkeypatch.setattr(screen.webbrowser, "open", lambda url: (_ for _ in ()).throw(AssertionError("no page")))
+
+    def fake_download(progress):
+        progress(50 * 2**20, 115 * 2**20)
+        have["ffmpeg"] = True
+
+    monkeypatch.setattr(tools, "download_ffmpeg", fake_download)
+    dialog = screen.SetupDialog({})
+    dialog.rows["ffmpeg"][2].click()
+    deadline = time.monotonic() + 5
+    while dialog._fetch["running"] or dialog._fetch_timer.isActive():
+        assert time.monotonic() < deadline
+        app.processEvents()
+        time.sleep(0.05)
+    assert dialog.state["ffmpeg"] == "ok" and dialog.note.text() == screen.t("setup.all_ok")  # the last piece: all set
+    dialog.close()

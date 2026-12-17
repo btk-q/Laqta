@@ -3,6 +3,7 @@ that fixes it. Shown at the first start if anything is missing, and from the Hea
 
 from __future__ import annotations
 
+import threading
 import webbrowser
 
 from PySide6.QtCore import Qt, QTimer
@@ -104,10 +105,43 @@ class SetupDialog(QDialog):
         if all(state == "ok" for state in self.state.values()):
             self.note.setText(t("setup.all_ok"))
 
+    def _download_ffmpeg(self) -> None:
+        """No winget here: Laqta fetches ffmpeg itself, on its own thread, showing how far it got."""
+        if getattr(self, "_fetch", None) and self._fetch["running"]:
+            return
+        self._fetch = fetch = {"done": 0, "total": 0, "error": None, "running": True}
+        self.rows["ffmpeg"][2].setEnabled(False)
+
+        def work():
+            try:
+                tools.download_ffmpeg(lambda done, total: fetch.update(done=done, total=total))
+            except (OSError, ValueError) as e:
+                fetch["error"] = str(e)
+            fetch["running"] = False
+
+        threading.Thread(target=work, name="laqta-ffmpeg", daemon=True).start()
+        self._fetch_timer = QTimer(self)
+        self._fetch_timer.setInterval(300)
+        self._fetch_timer.timeout.connect(self._show_fetch)
+        self._fetch_timer.start()
+
+    def _show_fetch(self) -> None:
+        fetch = self._fetch
+        if fetch["running"]:
+            mb, total = fetch["done"] / 2**20, fetch["total"] / 2**20
+            self.note.setText(t("setup.ffmpeg.downloading", done=f"{mb:.0f}", total=f"{total:.0f}" if total else "?"))
+            return
+        self._fetch_timer.stop()
+        self.rows["ffmpeg"][2].setEnabled(True)
+        self.note.setText(t("setup.ffmpeg.failed", error=fetch["error"]) if fetch["error"] else t("setup.ffmpeg.downloaded"))
+        self.refresh()
+
     def _act(self, step: str) -> None:
         state = self.state[step]
         if state == "missing":  # OBS or ffmpeg: install it, or show where to get it
             what = "obs" if step == "obs" else "ffmpeg"
+            if what == "ffmpeg" and tools.winget() is None:
+                return self._download_ffmpeg()
             if tools.install(what) is None:
                 webbrowser.open(tools.PAGES[what])
                 return self.note.setText(t("setup.page_opened"))
