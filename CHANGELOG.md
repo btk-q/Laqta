@@ -2,7 +2,7 @@
 
 The section for a version is what people see in the update window. Newest first.
 
-## Unreleased
+## 0.12.0
 
 ### New
 - **ffmpeg without winget.** On a PC without winget (some Windows 10), the ffmpeg button in
